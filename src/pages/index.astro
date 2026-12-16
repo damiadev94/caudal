@@ -1,0 +1,19 @@
+---
+import Base from '@/layouts/Base.astro';
+import Header from '@/components/Header.astro';
+import Desvio from '@/scenes/s01-desvio/Desvio.astro';
+import Tratamiento from '@/scenes/s04-tratamiento/Tratamiento.astro';
+import Control from '@/scenes/s05-control/Control.astro';
+import Turno from '@/scenes/s06-turno/Turno.astro';
+---
+
+<Base>
+  <link slot="head" rel="preload" as="image" href="/assets/hero/delta.jpg" />
+  <Header />
+  <main>
+    <Desvio />
+    <Tratamiento />
+    <Control />
+    <Turno />
+  </main>
+</Base>

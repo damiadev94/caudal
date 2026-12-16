@@ -1,0 +1,140 @@
+---
+// Escena 6 (El turno). Mismo encuadre que el inicio: cae la noche y el bote llega al muelle.
+import FotoFija from '@/components/FotoFija.astro';
+import { site } from '@/config/site';
+---
+
+<section id="turno" class="turno" data-turno data-tono="oscuro" aria-labelledby="titulo-turno">
+  <FotoFija src="/assets/turno/noche.jpg" alt="El mismo delta de noche, con una luz en el muelle" foco={0.66} focoCelular={0.66} class="imagen">
+    <img class="bote" data-bote src="/assets/turno/bote.png" alt="" width="36" height="54" loading="lazy" />
+    <img class="dia" data-dia src="/assets/tratamiento/cauce.jpg" alt="" width="1672" height="941" loading="lazy" />
+  </FotoFija>
+  <div class="sombra"></div>
+  <div class="contenido">
+    <h2 id="titulo-turno">Contanos qué te pasa</h2>
+    <p>Escribinos por WhatsApp y coordinamos tu primera consulta.</p>
+    {/* Sin JavaScript manda el mensaje general. Con JavaScript, turno.ts arma uno con los datos. */}
+    <form action={`https://wa.me/${site.whatsapp}`} method="get" target="_blank" data-formulario>
+      <input type="hidden" name="text" value={site.mensajeWhatsapp} data-mensaje />
+      <label>Nombre <input type="text" autocomplete="name" required data-nombre /></label>
+      <label>Qué notaste en tus piernas <textarea rows="2" data-motivo></textarea></label>
+      <label>Días que te sirven <input type="text" data-dias /></label>
+      <button class="boton" type="submit">Pedir turno por WhatsApp</button>
+    </form>
+    <p class="nota">Este sitio no guarda tus datos: se abre WhatsApp con el mensaje escrito y lo mandás vos.</p>
+  </div>
+  <footer>{site.aviso}</footer>
+</section>
+
+<style>
+  .turno {
+    position: relative;
+    background: #070b0c;
+  }
+  .turno :global(.imagen) {
+    position: absolute;
+    inset: 0;
+  }
+  .dia {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    opacity: 0;
+  }
+  /* Medidas sobre la foto de 1672 × 941 */
+  .bote {
+    position: absolute;
+    left: 61.603%;
+    top: 65.037%;
+    width: 2.153%;
+    height: auto;
+    max-width: none;
+  }
+  .sombra {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(7 11 12 / 0.82) 12%, rgb(7 11 12 / 0) 58%);
+  }
+  .contenido {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    max-width: calc(min(500px, 40vw) + var(--spacing-margen));
+    padding: 120px 0 84px var(--spacing-margen);
+  }
+  h2 {
+    font-size: clamp(34px, 3.7vw, 62px);
+    line-height: 1.06;
+  }
+  .contenido > p {
+    margin-top: 14px;
+    font-size: clamp(17px, 1.3vw, 21px);
+  }
+  form {
+    display: grid;
+    gap: 16px;
+    margin-top: 24px;
+  }
+  label {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+  }
+  label input,
+  textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid rgb(243 239 230 / 0.55);
+    border-radius: 6px;
+    background: rgb(7 11 12 / 0.72);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  textarea {
+    resize: vertical;
+  }
+  .boton {
+    justify-self: start;
+    margin-top: 6px;
+    cursor: pointer;
+  }
+  .contenido > .nota {
+    font-size: 15px;
+    opacity: 0.85;
+  }
+  footer {
+    position: absolute;
+    left: var(--spacing-margen);
+    bottom: 32px;
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  @media (max-width: 760px) {
+    .turno :global(.imagen) {
+      inset: 0 0 auto;
+      height: 52svh;
+      mask: linear-gradient(#000 72%, transparent);
+    }
+    .sombra {
+      display: none;
+    }
+    .contenido {
+      min-height: 0;
+      max-width: none;
+      padding: 46svh 20px 96px;
+    }
+    .boton {
+      justify-self: stretch;
+    }
+  }
+</style>
+
+<script>
+  import { iniciarTurno } from './turno';
+  document.querySelectorAll<HTMLElement>('[data-turno]').forEach(iniciarTurno);
+</script>

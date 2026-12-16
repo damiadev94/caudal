@@ -1,0 +1,31 @@
+---
+import '@/styles/global.css';
+import { site } from '@/config/site';
+
+interface Props {
+  titulo?: string;
+  descripcion?: string;
+}
+const { titulo = site.titulo, descripcion = site.descripcion } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#10150f" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <slot name="head" />
+    <script is:inline>
+      // Sin esta clase se ve la versión quieta: es la que reciben quienes no tienen JS o piden menos movimiento.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('con-movimiento');
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,128 @@
+---
+import { menu, site } from '@/config/site';
+---
+
+<header class="cabecera" data-tapa-lente data-cabecera>
+  <a href="#inicio" class="font-titulo text-[clamp(28px,2.3vw,38px)] leading-none font-semibold">
+    {site.nombre}
+    <span class="mt-1.5 block font-texto text-[15px] leading-tight font-normal">{site.especialidad}</span>
+  </a>
+  <nav aria-label="Principal" class="ml-[clamp(0px,3vw,56px)] hidden gap-[clamp(18px,2.4vw,40px)] whitespace-nowrap min-[861px]:flex">
+    {menu.map((m) => <a href={m.href} class="py-2.5 underline-offset-6 hover:underline">{m.texto}</a>)}
+  </nav>
+  <a href="#turno" class="boton boton-discreto ml-auto hidden whitespace-nowrap min-[861px]:inline-flex">Pedir turno</a>
+  {/* details: abre y cierra también sin JavaScript */}
+  <details class="ml-auto min-[861px]:hidden" data-menu>
+    <summary>Menú</summary>
+    <nav aria-label="Principal">
+      {menu.map((m) => <a href={m.href}>{m.texto}</a>)}
+      <a href="#turno" class="boton">Pedir turno</a>
+    </nav>
+  </details>
+</header>
+
+<style>
+  .cabecera {
+    position: fixed;
+    z-index: 30;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 20px var(--spacing-margen);
+    transition:
+      background-color 0.35s,
+      color 0.35s;
+  }
+  @media (min-width: 861px) {
+    .cabecera {
+      padding-block: 28px;
+    }
+    .cabecera[data-tono='claro'],
+    .cabecera[data-tono='oscuro'] {
+      padding-block: 14px;
+    }
+  }
+  /* Sobre escenas con scroll normal lleva fondo: si no, el texto pasa por debajo */
+  .cabecera[data-tono='claro'] {
+    background: var(--color-marfil);
+    color: var(--color-corteza);
+  }
+  .cabecera[data-tono='oscuro'] {
+    background: #0b100e;
+  }
+  .cabecera[data-tono='claro'] .boton-discreto {
+    background: var(--color-corteza);
+  }
+  .cabecera[data-tono='claro'] :focus-visible {
+    outline-color: var(--color-agua-honda);
+  }
+  /* Versión quieta: sin JavaScript no puede cambiar de tono, así que no acompaña el scroll */
+  :global(html:not(.con-movimiento)) .cabecera {
+    position: absolute;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 4px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  details nav {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: grid;
+    padding: 8px 20px 24px;
+    background: var(--color-selva);
+    color: var(--color-marfil);
+  }
+  details nav a:not(.boton) {
+    padding: 14px 0;
+    border-bottom: 1px solid rgb(243 239 230 / 0.2);
+    font-family: var(--font-titulo);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  details nav .boton {
+    margin-top: 20px;
+  }
+  .cabecera:has([open]) {
+    background: var(--color-selva);
+    color: var(--color-marfil);
+  }
+</style>
+
+<script>
+  const cabecera = document.querySelector<HTMLElement>('[data-cabecera]');
+  const menu = cabecera?.querySelector<HTMLDetailsElement>('[data-menu]');
+  if (cabecera && menu) {
+    // Toma el tono de la escena que tiene debajo
+    const debajo = new Set<HTMLElement>();
+    const vista = new IntersectionObserver(
+      (entradas) => {
+        for (const { target, isIntersecting } of entradas) debajo[isIntersecting ? 'add' : 'delete'](target as HTMLElement);
+        const tono = [...debajo].at(-1)?.dataset.tono;
+        if (tono) cabecera.dataset.tono = tono;
+        else delete cabecera.dataset.tono;
+      },
+      { rootMargin: '-40px 0px -100% 0px' },
+    );
+    document.querySelectorAll('[data-tono]:not([data-cabecera])').forEach((s) => vista.observe(s));
+
+    menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) menu.open = false; });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target as Node)) menu.open = false; });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    });
+  }
+</script>

@@ -1,0 +1,181 @@
+---
+// Escena 4 (El tratamiento). La elección es un grupo de opciones: funciona con teclado y sin JavaScript.
+import FotoFija from '@/components/FotoFija.astro';
+
+// x, y: punto del río que se ilumina, en % de la foto. Es una imagen, no un mapa anatómico.
+const tratamientos = [
+  { id: 'escleroterapia', nombre: 'Escleroterapia', texto: 'Un líquido o espuma cierra la vena desde adentro', x: 57, y: 64, r: 11 },
+  { id: 'laser', nombre: 'Láser o radiofrecuencia', texto: 'El calor cierra la vena más grande, con una fibra fina que se guía por ecografía', x: 80, y: 33, r: 17 },
+  { id: 'microcirugia', nombre: 'Microcirugía', texto: 'Se retira la vena por incisiones muy pequeñas', x: 64, y: 47, r: 9 },
+  { id: 'aranitas', nombre: 'Láser para arañitas', texto: 'La luz actúa sobre los vasos más finos, desde la piel', x: 40, y: 36, r: 12 },
+];
+const estilos = tratamientos
+  .map((t) => `.tratamiento:has(#t-${t.id}:checked){--x:${t.x}%;--y:${t.y}%;--r:${t.r}%}`)
+  .join('');
+---
+
+<section id="tratamientos" class="tratamiento" data-tono="claro" aria-labelledby="titulo-tratamiento">
+  <div class="texto">
+    <h2 id="titulo-tratamiento">Se cierra el desvío y la sangre sigue por otro camino</h2>
+    <p class="bajada">
+      Las venas sanas toman ese trabajo. La técnica depende del tamaño de la vena y de lo que muestre el estudio.
+    </p>
+    <fieldset>
+      <legend class="sr-only">Tratamientos</legend>
+      {tratamientos.map((t, i) => (
+        <label>
+          <input type="radio" name="tratamiento" id={`t-${t.id}`} checked={i === 0} />
+          <span class="nombre">{t.nombre}</span>
+          <span class="que">{t.texto}</span>
+        </label>
+      ))}
+    </fieldset>
+  </div>
+  <FotoFija src="/assets/tratamiento/cauce.jpg" alt="El delta de mañana: el brazo desbordado ya no está y el río sigue por sus cauces" foco={0.66} focoCelular={0.62} class="imagen">
+    <div class="luz"></div>
+  </FotoFija>
+</section>
+<style is:inline set:html={estilos}></style>
+
+<style is:global>
+  /* Registradas para que la luz viaje de un punto al otro */
+  @property --x { syntax: '<percentage>'; inherits: true; initial-value: 57%; }
+  @property --y { syntax: '<percentage>'; inherits: true; initial-value: 64%; }
+  @property --r { syntax: '<percentage>'; inherits: true; initial-value: 11%; }
+</style>
+<style>
+  .tratamiento {
+    display: grid;
+    grid-template-columns: 52fr 48fr;
+    background: var(--color-marfil);
+    color: var(--color-corteza);
+    scroll-margin-top: 0;
+    transition:
+      --x 1s var(--ease-agua),
+      --y 1s var(--ease-agua),
+      --r 1s var(--ease-agua);
+  }
+  .texto {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    padding: 140px clamp(32px, 5vw, 88px) 72px var(--spacing-margen);
+  }
+  h2 {
+    max-width: 13em;
+    font-size: clamp(34px, 3.5vw, 58px);
+    line-height: 1.06;
+  }
+  .bajada {
+    max-width: 30em;
+    margin-top: 20px;
+    font-size: clamp(17px, 1.3vw, 21px);
+  }
+  fieldset {
+    margin-top: 32px;
+    border-top: 1px solid rgb(27 33 24 / 0.22);
+  }
+  label {
+    position: relative;
+    display: grid;
+    grid-template-columns: 11.5em 1fr;
+    gap: 4px 24px;
+    align-items: baseline;
+    padding: 17px 8px 17px 22px;
+    border-bottom: 1px solid rgb(27 33 24 / 0.22);
+    cursor: pointer;
+  }
+  /* la marca de la fila elegida es un cauce que sube */
+  label::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: var(--color-agua);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.7s var(--ease-agua);
+  }
+  label:has(:checked)::before {
+    transform: none;
+  }
+  label:hover .nombre,
+  label:has(:checked) .nombre {
+    color: var(--color-agua-honda);
+  }
+  label:has(:focus-visible) {
+    outline: 3px solid var(--color-agua-honda);
+    outline-offset: -3px;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  .nombre {
+    font-family: var(--font-titulo);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .que {
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .tratamiento :global(.imagen) {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+  .luz {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at var(--x) var(--y),
+      rgb(255 214 150 / 0.2),
+      rgb(16 21 15 / 0) calc(var(--r) * 0.75),
+      rgb(16 21 15 / 0.62) calc(var(--r) * 1.5)
+    );
+  }
+  @media (max-width: 1100px) {
+    label {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    .tratamiento {
+      display: flex;
+      flex-direction: column;
+    }
+    .texto {
+      display: contents;
+    }
+    h2,
+    .bajada {
+      margin-inline: 20px;
+    }
+    h2 {
+      margin-top: 112px;
+    }
+    .tratamiento :global(.imagen) {
+      order: 1;
+      top: 68px;
+      z-index: 1;
+      height: 34svh;
+      margin-top: 28px;
+    }
+    fieldset {
+      order: 2;
+      margin: 0 20px 64px;
+      border-top: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tratamiento,
+    label::before {
+      transition: none;
+    }
+  }
+</style>

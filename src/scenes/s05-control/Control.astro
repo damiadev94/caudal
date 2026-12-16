@@ -1,0 +1,145 @@
+---
+// Escena 5 (El control). El agua baja en la regla a medida que se lee.
+import FotoFija from '@/components/FotoFija.astro';
+
+// Respuestas redactadas sin plazos ni promesas, según docs/BRIEF.md.
+const preguntas = [
+  { pregunta: 'Qué llevar a la consulta', respuesta: 'Los estudios que ya tengas de tus piernas y la lista de los medicamentos que tomás.' },
+  { pregunta: 'Cuánto tarda volver a la rutina', respuesta: 'Depende del tratamiento y de cada persona. Lo hablamos antes de empezar, no después.' },
+  { pregunta: 'Cuándo consultar antes', respuesta: 'Si notás un cambio en la pierna o algo te preocupa, escribinos sin esperar al próximo control.' },
+];
+---
+
+<section id="control" class="control" data-control data-tono="claro" aria-labelledby="titulo-control">
+  <div class="apertura">
+    <FotoFija src="/assets/control/regla.jpg" alt="Una regla de madera mide el nivel del río. Una marca muestra que el agua bajó" foco={0.7} focoCelular={0.86} class="imagen">
+      <div class="agua" data-agua></div>
+    </FotoFija>
+    <div class="texto">
+      <h2 id="titulo-control">Un río se sigue midiendo</h2>
+      <p>
+        Las várices pueden volver a aparecer, incluso con un buen tratamiento. Por eso hay controles, y por eso te decimos
+        qué esperar desde el primer día.
+      </p>
+    </div>
+  </div>
+  <div class="preguntas">
+    {preguntas.map((p) => (
+      <div>
+        <h3>{p.pregunta}</h3>
+        <p>{p.respuesta}</p>
+      </div>
+    ))}
+  </div>
+  <p class="guardia">Si una pierna se hincha o duele de golpe, o te falta el aire, andá a una guardia.</p>
+</section>
+
+<style>
+  .control {
+    background: var(--color-marfil);
+    color: var(--color-corteza);
+  }
+  .apertura {
+    position: relative;
+    color: var(--color-marfil);
+  }
+  .control :global(.imagen) {
+    height: 100svh;
+    background: var(--color-selva);
+  }
+  /* El agua de la misma foto, corrida hacia arriba. Al bajar deja la foto como es. 70.9% = línea de agua. */
+  .agua {
+    position: absolute;
+    inset: 0;
+    background: url(/assets/control/regla.jpg) 0 0 / 100% 100%;
+    clip-path: inset(70.9% 0 0 0);
+    mask: linear-gradient(90deg, transparent 40%, #000 62%);
+    opacity: 0;
+    will-change: transform;
+  }
+  .apertura::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(16 12 6 / 0.62), rgb(16 12 6 / 0) 58%);
+    pointer-events: none;
+  }
+  .texto {
+    position: absolute;
+    z-index: 1;
+    left: var(--spacing-margen);
+    bottom: 14%;
+    max-width: min(600px, 44vw);
+    text-shadow: 0 1px 22px rgb(16 12 6 / 0.65);
+  }
+  h2 {
+    font-size: clamp(34px, 3.7vw, 62px);
+    line-height: 1.06;
+  }
+  .texto p {
+    margin-top: 20px;
+    max-width: 27em;
+    font-size: clamp(17px, 1.35vw, 23px);
+  }
+  .preguntas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px clamp(28px, 4vw, 72px);
+    padding: clamp(56px, 7vw, 112px) var(--spacing-margen) 0;
+  }
+  h3 {
+    font-size: clamp(22px, 1.8vw, 28px);
+    line-height: 1.2;
+  }
+  .preguntas p {
+    margin-top: 10px;
+    max-width: 26em;
+  }
+  .guardia {
+    margin: clamp(40px, 5vw, 72px) var(--spacing-margen) 0;
+    padding: 24px 0 clamp(64px, 8vw, 120px);
+    border-top: 2px solid var(--color-desvio);
+    color: var(--color-desvio);
+    font-size: clamp(19px, 1.6vw, 25px);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  @media (max-width: 760px) {
+    .apertura {
+      color: inherit;
+    }
+    .apertura::after {
+      display: none;
+    }
+    .control :global(.imagen) {
+      height: 62svh;
+    }
+    .texto {
+      position: static;
+      max-width: none;
+      padding: 32px 20px 0;
+      text-shadow: none;
+    }
+    .preguntas {
+      grid-template-columns: 1fr;
+      padding-top: 44px;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLElement>('[data-control]').forEach((raiz) => {
+      const agua = raiz.querySelector('[data-agua]');
+      gsap.set(agua, { opacity: 1 });
+      gsap.fromTo(agua, { yPercent: -5 }, {
+        yPercent: 0, ease: 'none',
+        scrollTrigger: { trigger: raiz, start: 'top 35%', end: 'top -45%', scrub: 0.8 },
+      });
+    });
+  }
+</script>
