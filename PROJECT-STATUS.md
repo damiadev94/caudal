@@ -22,11 +22,14 @@ Con A2, en Chrome: el paso completo a 1440×810 y 390×844, y el cuadro final a 
 
 Con las escenas 3 a 6, en Chrome, sobre lo compilado: el recorrido completo a 1440×810 y 390×844, y cada escena a 375×667, 820×1180, 1280×640 y 2560×1080. También las anclas del menú, el teclado en los tratamientos, el mensaje de WhatsApp, movimiento reducido y sin JavaScript.
 
+Fluidez, en Chrome con rueda simulada: los textos de las escenas 1 a 3 siguen a la cámara y ya no saltan (de 56 % a 9 % de opacidad como máximo por cuadro, a 1440×810). Las fotos de las escenas 4 a 6 se preparan antes de aparecer. Puede quedar un tirón suelto de unos 67 ms al llegar al turno. A 1920×1080 con escala 125 % los primeros segundos van más lentos, hasta que baja la resolución del lienzo. El ajuste es `SEGUIMIENTO`, en `motor.ts`.
+
 **Sin probar:** nada de esto se vio en un teléfono real, en Safari ni en Firefox.
 
 ## Próximo hito: revisión de las escenas 3 a 6
 1. Damian revisa el sitio completo en computadora y en un teléfono real (`npm run dev:celular`). Si el hero se traba, sacar primero las garzas y el viento del shader.
 2. Damian aprueba o corrige los textos nuevos marcados en `docs/SCENES.md`: tres respuestas en la escena 5 y la nota del formulario.
+3. Damian decide si se suma Lenis para suavizar la rueda en toda la página. Es una dependencia nueva.
 
 ## Después
 - Una página por tratamiento, con detalle, cuidados y riesgos. Faltan los textos: hoy las filas de la escena 4 no enlazan.

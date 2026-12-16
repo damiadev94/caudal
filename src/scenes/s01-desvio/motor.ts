@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import fragmento from './agua.frag.glsl?raw';
 import { RUTA_BOTE, RUTA_LENTE } from './trayectos';
-import { crearImagen, crearPlano } from './webgl';
+import { crearImagen, crearPlano, prepararTextura } from './webgl';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,6 +39,8 @@ const SCROLL = {
   barrido: [478, 592],
   color: [592, 618],
 } as const;
+/** Qué tan rápido alcanzan al scroll la cámara y los textos. Más bajo = más suave y con más demora. */
+const SEGUIMIENTO = 15;
 /** Entrada, en segundos. */
 const TIEMPOS = {
   aguaSube: [0.5, 3.6],
@@ -81,7 +83,8 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   const baja = new AbortController(); // todo lo que se escucha se suelta junto
   const oir = { passive: true, signal: baja.signal };
 
-  let tiempo = 0, scroll = 0, avance = 0, pausado = false, visible = true;
+  // scroll: dónde está la página. avance: lo que se ve, que la sigue en dos pasos para arrancar y frenar sin golpe
+  let tiempo = 0, scroll = 0, medio = 0, avance = 0, dibujado = -1, pausado = false, visible = true;
   let encuadre: [number, number, number, number] = [0, 0, 1, 1], celular = false, calidad = 1;
   let bordeTexto = 0;
   let cercaLista = false, cercaOn = 0; // A2 se carga después de arrancar y entra sin salto
@@ -92,7 +95,7 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   const paralaje = { x: 0, y: 0, haciaX: 0, haciaY: 0 };
   let inicioSolo = 0;
   let mapa: ImageData | null = null;
-  let zonaCartel = -1;
+  let zonaCartel = -1, medioCartel = 0;
 
   /* ---------- Textos ---------- */
 
@@ -105,10 +108,23 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   const textosFinales = () => [linea1, linea2, detalle].forEach((e) => ver(e, true));
 
   /** progreso: de 0 a 1 */
-  function aplicarScroll(progreso: number) {
-    const p = (scroll = progreso * LARGO);
-    if (p > 8) tiempo = Math.max(tiempo, TIEMPOS.fin); // quien baja no espera la entrada
-    const sale = 1 - tramo(p, SCROLL.aperturaSale), entra = tramo(p, SCROLL.causaEntra) * (1 - tramo(p, SCROLL.causaSale)), mira = tramo(p, SCROLL.miradaEntra);
+  function recibirScroll(progreso: number) {
+    scroll = progreso * LARGO;
+    if (scroll > 8) tiempo = Math.max(tiempo, TIEMPOS.fin); // quien baja no espera la entrada
+    if (!pedido) alcanzar(); // sin WebGL no hay cuadros que lo sigan
+  }
+  /** Pone todo donde está la página, sin recorrido intermedio. */
+  function alcanzar() {
+    medio = avance = scroll;
+    moverTextos();
+  }
+  /** Los textos usan el mismo avance que la cámara: si no, se despegan del fondo. */
+  function moverTextos() {
+    const p = avance;
+    if (Math.abs(p - dibujado) < 0.01) return;
+    dibujado = p;
+    const calma = 1 - tramo(Math.abs(scroll - p), [60, 140]); // en un salto del menú no se ven los textos del camino
+    const sale = 1 - tramo(p, SCROLL.aperturaSale), entra = tramo(p, SCROLL.causaEntra) * (1 - tramo(p, SCROLL.causaSale)) * calma, mira = tramo(p, SCROLL.miradaEntra) * calma;
     apertura.style.opacity = `${sale}`;
     apertura.style.transform = `translateY(${-60 * (1 - sale)}px)`;
     apertura.inert = sale === 0;
@@ -124,14 +140,15 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     cerca.style.opacity = `${fundido(bajada(p))}`;
   }
 
+  let antes = 0, pedido = 0;
   let recorrido: ScrollTrigger | undefined;
   if (!quieto) {
     recorrido = ScrollTrigger.create({
       trigger: raiz,
       start: 'top top',
       end: 'bottom bottom',
-      onUpdate: (s) => aplicarScroll(s.progress),
-      onRefresh: (s) => aplicarScroll(s.progress),
+      onUpdate: (s) => recibirScroll(s.progress),
+      onRefresh: (s) => recibirScroll(s.progress),
     });
   }
 
@@ -141,7 +158,10 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     cartel.style.opacity = '0';
     escenario.classList.remove('con-gl');
     controles.hidden = true;
+    cancelAnimationFrame(pedido);
+    pedido = 0;
     textosFinales();
+    if (!quieto) alcanzar(); // la versión quieta muestra todos los textos
   }
 
   /* ---------- Preparación ---------- */
@@ -188,13 +208,14 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   }
 
   // Si el equipo no llega a unos 45 cuadros por segundo, baja la resolución.
-  let cuadros = 0, desde = 0;
-  function vigilar(ahora: number) {
-    if (cuadros++ === 0) desde = ahora;
-    if (cuadros <= 50) return;
-    const ms = (ahora - desde) / 50;
-    cuadros = 0;
-    if (ms > 22 && ms < 400 && calidad > 0.5) {
+  // Mira el cuadro típico y no el promedio: un tirón suelto, como el de la carga, no cuenta.
+  const duraciones: number[] = [];
+  function vigilar(ms: number) {
+    duraciones.push(ms);
+    if (duraciones.length < 24) return;
+    const ordenadas = duraciones.splice(0).sort((a, b) => a - b);
+    const lentos = ordenadas.filter((x) => x > 22).length;
+    if (lentos >= 8 && ordenadas[12] < 400 && calidad > 0.5) {
       calidad = Math.max(0.5, calidad * 0.8);
       medir();
     }
@@ -262,9 +283,9 @@ export async function iniciarDesvio(raiz: HTMLElement) {
       zonaCartel = zona;
       cartel.querySelector('span')!.textContent = CARTEL[zona];
       cartel.dataset.zona = `${zona}`;
+      medioCartel = cartel.offsetWidth / 2 + 12; // solo al cambiar el texto: medir en cada cuadro frena la página
     }
-    const medio = cartel.offsetWidth / 2 + 12;
-    const x = acotar(px, celular ? medio : bordeTexto + medio, w - medio);
+    const x = acotar(px, celular ? medioCartel : bordeTexto + medioCartel, w - medioCartel);
     const y = py + r + 54 > h ? py - r - 50 : py + r + 12;
     cartel.style.opacity = Math.abs(x - px) > r * 1.2 ? '0' : `${tramo(on, [0.35, 0.8])}`;
     cartel.style.transform = `translate(${x}px,${y}px) translateX(-50%)`;
@@ -355,14 +376,20 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     return { uAnclaPantalla: ancla, uCercaFoco: foco, uCercaVentana: ventana.map((v) => v / escala), uCercaLuz: 1 };
   }
 
-  let antes = 0, pedido = 0;
   function cuadro(ahora: number) {
     pedido = requestAnimationFrame(cuadro);
     const d = Math.min(0.1, (ahora - antes) / 1000);
+    const duracion = ahora - antes;
     antes = ahora;
-    if (!visible || document.hidden) { cuadros = 0; return; }
+    if (!visible || document.hidden) {
+      duraciones.length = 0;
+      alcanzar(); // al volver a la vista no repite el camino
+      return;
+    }
     if (!pausado) tiempo += d;
-    avance += (scroll - avance) * acercar(d, 10); // la rueda del mouse avanza a saltos, la cámara no
+    medio += (scroll - medio) * acercar(d, SEGUIMIENTO); // la rueda del mouse avanza a saltos, lo que se ve no
+    avance += (medio - avance) * acercar(d, SEGUIMIENTO);
+    moverTextos();
     if (cercaLista) cercaOn = Math.min(1, cercaOn + d * 2);
     lenteSolo(ahora);
     if (mano.hasta && lente.haciaOn) apuntar(camara());
@@ -374,7 +401,7 @@ export async function iniciarDesvio(raiz: HTMLElement) {
       paralaje.x += (paralaje.haciaX - paralaje.x) * acercar(d, 2.2);
       paralaje.y += (paralaje.haciaY - paralaje.y) * acercar(d, 2.2);
     }
-    vigilar(ahora);
+    vigilar(duracion);
     verTextos();
     dibujar();
   }
@@ -387,11 +414,11 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   escenario.classList.add('con-gl');
   const alCambiarTamano = () => { medir(); medirTexto(); if (quieto || captura) dibujar(); };
   addEventListener('resize', alCambiarTamano, oir);
-  lienzo.addEventListener('webglcontextlost', () => { cancelAnimationFrame(pedido); rendirse('contexto perdido'); }, oir);
+  lienzo.addEventListener('webglcontextlost', () => rendirse('contexto perdido'), oir);
 
   // Con la versión quieta, A2 va como imagen debajo del hero y no hace falta en el shader.
   if (!quieto) {
-    crearImagen(RUTA_CERCA).then((img) => {
+    crearImagen(RUTA_CERCA).then(prepararTextura).then((img) => {
       if (baja.signal.aborted) return;
       plano.agregar('uCerca', img);
       cercaLista = true;
@@ -411,8 +438,9 @@ export async function iniciarDesvio(raiz: HTMLElement) {
       Object.assign(window, {
         // irA(segundo, scroll 0 a 1, lente 0 o 1, x, y)
         irA(t: number, s = 0, on = 0, x = lente.x, y = lente.y) {
-          aplicarScroll(s);
-          tiempo = t; avance = scroll;
+          recibirScroll(s);
+          alcanzar();
+          tiempo = t;
           Object.assign(lente, { on, x, y });
           lente.hallazgo = bajoElLente() === DESVIO ? 1 : 0;
           verTextos();

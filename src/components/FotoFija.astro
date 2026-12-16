@@ -11,7 +11,7 @@ interface Props {
 const { src, alt, foco = 0.5, focoCelular = foco, class: clase } = Astro.props;
 ---
 
-<div class:list={['caja', clase]} style={`--foco:${foco};--foco-celular:${focoCelular}`}>
+<div class:list={['caja', clase]} data-foto style={`--foco:${foco};--foco-celular:${focoCelular}`}>
   <div class="foto">
     <img {src} {alt} width="1672" height="941" loading="lazy" decoding="async" />
     <slot />
@@ -44,3 +44,21 @@ const { src, alt, foco = 0.5, focoCelular = foco, class: clase } = Astro.props;
     }
   }
 </style>
+
+<script>
+  // Baja y descomprime las fotos una pantalla y media antes, para que no frenen el scroll al aparecer.
+  const vista = new IntersectionObserver(
+    (entradas) => {
+      for (const { target, isIntersecting } of entradas) {
+        if (!isIntersecting) continue;
+        vista.unobserve(target);
+        target.querySelectorAll('img').forEach((img) => {
+          img.loading = 'eager';
+          img.decode().catch((e: unknown) => console.warn(`No se pudo preparar ${img.src}`, e));
+        });
+      }
+    },
+    { rootMargin: '150% 0px' },
+  );
+  document.querySelectorAll('[data-foto]').forEach((foto) => vista.observe(foto));
+</script>

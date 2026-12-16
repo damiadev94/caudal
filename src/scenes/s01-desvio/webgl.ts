@@ -20,6 +20,16 @@ export function crearImagen(src: string) {
   });
 }
 
+/** Descomprime la foto fuera del hilo principal, para poder sumarla con la página andando sin un tirón. */
+export async function prepararTextura(img: HTMLImageElement): Promise<HTMLImageElement | ImageBitmap> {
+  try {
+    return await createImageBitmap(img, { colorSpaceConversion: 'none' });
+  } catch (e) {
+    console.warn('La foto se descomprime al usarla.', e);
+    return img;
+  }
+}
+
 export function crearPlano(gl: WebGLRenderingContext, fragmento: string, texturas: Record<string, HTMLImageElement>) {
   const prog = gl.createProgram()!;
   gl.attachShader(prog, compilar(gl, gl.VERTEX_SHADER, VERTICES));
@@ -43,7 +53,7 @@ export function crearPlano(gl: WebGLRenderingContext, fragmento: string, textura
   // Los mapas son datos, no color: el navegador no tiene que corregirlos.
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   let unidad = 0;
-  function agregar(nombre: string, img: HTMLImageElement) {
+  function agregar(nombre: string, img: HTMLImageElement | ImageBitmap) {
     const i = unidad++;
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
