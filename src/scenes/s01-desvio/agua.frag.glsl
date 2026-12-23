@@ -113,7 +113,7 @@ vec3 lejos(out vec2 cauces){ // cauces: x = brazo desviado, y = río sano
  col=mix(col,eco,ln); col=mix(col,mix(vec3(.80,.93,.97),vec3(1.,.62,.48),uHallazgo),ring*.9);
  // escena 3: la línea sube y deja marcado el mapa
  if(uMapa>0.){
-  float hecho=smoothstep(-.006,.006,u.y-uBarrido), costado=smoothstep(.22,.5,u.x);
+  float hecho=smoothstep(-.006,.006,u.y-uBarrido), costado=.35+.65*smoothstep(.1,.5,u.x);
   vec3 apagado=vec3(bw)*vec3(.40,.46,.45);
   vec3 estudio=mix(vec3(.62,.74,.78)*(.03+bw*.52)*(.86+.2*sp),col*.82,uColor);
   estudio=mix(estudio,blu*(.9+.15*sp),a.r*fill); estudio=mix(estudio,red*(.95+.15*sp),qm);

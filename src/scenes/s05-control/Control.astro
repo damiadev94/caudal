@@ -1,6 +1,7 @@
 ---
-// Escena 5 (El control). El agua baja en la regla a medida que se lee.
+// Escena 5 (El control). Se abre en franjas, como las marcas de la regla. El agua baja y las respuestas se despliegan en su lugar.
 import FotoFija from '@/components/FotoFija.astro';
+import Palabras from '@/components/Palabras.astro';
 
 // Respuestas redactadas sin plazos ni promesas, según docs/BRIEF.md.
 const preguntas = [
@@ -10,43 +11,33 @@ const preguntas = [
 ];
 ---
 
-<section id="control" class="control" data-control data-tono="claro" aria-labelledby="titulo-control">
-  <div class="apertura">
-    <FotoFija src="/assets/control/regla.jpg" alt="Una regla de madera mide el nivel del río. Una marca muestra que el agua bajó" foco={0.7} focoCelular={0.86} class="imagen">
+<section class="revela control" data-control data-tono="foto" aria-labelledby="titulo-control">
+  <div class="escena" data-escena>
+    <FotoFija src="/assets/control/regla.jpg" alt="Una regla de madera mide el nivel del río. Una marca muestra que el agua bajó" foco={0.7} focoCelular={0.86} class="imagen" vivo="control">
       <div class="agua" data-agua></div>
     </FotoFija>
-    <div class="texto">
-      <h2 id="titulo-control">Un río se sigue midiendo</h2>
-      <p>
+    <div class="velo"></div>
+    <div class="intro" data-intro>
+      <h2 id="titulo-control" data-titulo><Palabras texto="Un río se sigue midiendo" /></h2>
+      <p data-entra style="--orden:3">
         Las várices pueden volver a aparecer, incluso con un buen tratamiento. Por eso hay controles, y por eso te decimos
         qué esperar desde el primer día.
       </p>
     </div>
   </div>
-  <div class="preguntas">
+  <div class="respuestas" data-respuestas>
     {preguntas.map((p) => (
-      <div>
+      <div class="respuesta" data-respuesta>
         <h3>{p.pregunta}</h3>
         <p>{p.respuesta}</p>
       </div>
     ))}
+    <p class="guardia" data-respuesta>Si una pierna se hincha o duele de golpe, o te falta el aire, andá a una guardia.</p>
   </div>
-  <p class="guardia">Si una pierna se hincha o duele de golpe, o te falta el aire, andá a una guardia.</p>
+  <span id="control" class="ancla"></span>
 </section>
 
 <style>
-  .control {
-    background: var(--color-marfil);
-    color: var(--color-corteza);
-  }
-  .apertura {
-    position: relative;
-    color: var(--color-marfil);
-  }
-  .control :global(.imagen) {
-    height: 100svh;
-    background: var(--color-selva);
-  }
   /* El agua de la misma foto, corrida hacia arriba. Al bajar deja la foto como es. 70.9% = línea de agua. */
   .agua {
     position: absolute;
@@ -57,73 +48,112 @@ const preguntas = [
     opacity: 0;
     will-change: transform;
   }
-  .apertura::after {
+  .control :global(.viva .agua) {
+    visibility: hidden; /* la dibuja el shader */
+  }
+  /* Nueve franjas, una por marca, que se ensanchan hasta juntarse */
+  .escena.asoma:not(.plena) {
+    --franja: calc(100% / 9);
+    mask: repeating-linear-gradient(
+      0deg,
+      #000 0 calc(var(--p) * var(--franja)),
+      transparent calc(var(--p) * var(--franja)) var(--franja)
+    );
+  }
+  /* 100 se revela, 30 se lee el título, 90 se despliegan las respuestas, 60 se leen y 200 para la escena 6 */
+  .control::after {
     content: '';
+    display: block;
+    height: 380svh;
+  }
+  .ancla {
     position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgb(16 12 6 / 0.62), rgb(16 12 6 / 0) 58%);
-    pointer-events: none;
+    top: 224svh;
   }
-  .texto {
-    position: absolute;
-    z-index: 1;
-    left: var(--spacing-margen);
-    bottom: 14%;
-    max-width: min(600px, 44vw);
-    text-shadow: 0 1px 22px rgb(16 12 6 / 0.65);
-  }
-  h2 {
-    font-size: clamp(34px, 3.7vw, 62px);
-    line-height: 1.06;
-  }
-  .texto p {
-    margin-top: 20px;
-    max-width: 27em;
-    font-size: clamp(17px, 1.35vw, 23px);
-  }
-  .preguntas {
+  .respuestas {
+    position: sticky;
+    top: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 32px clamp(28px, 4vw, 72px);
-    padding: clamp(56px, 7vw, 112px) var(--spacing-margen) 0;
+    align-content: end;
+    gap: 14px;
+    height: 100svh;
+    margin-top: -100svh;
+    padding: 0 var(--spacing-margen) 60px;
+    pointer-events: none;
+  }
+  .respuesta,
+  .guardia {
+    border-radius: var(--radio);
+    padding: clamp(20px, 1.9vw, 32px);
+    background: var(--color-marfil);
+    color: var(--color-corteza);
+  }
+  :global(.con-movimiento) :is(.respuesta, .guardia) {
+    clip-path: inset(0 0 100% 0 round var(--radio));
   }
   h3 {
-    font-size: clamp(22px, 1.8vw, 28px);
+    font-size: clamp(21px, 1.7vw, 27px);
     line-height: 1.2;
   }
-  .preguntas p {
+  .respuesta p {
     margin-top: 10px;
-    max-width: 26em;
+    font-size: 17px;
+    line-height: 1.45;
   }
   .guardia {
-    margin: clamp(40px, 5vw, 72px) var(--spacing-margen) 0;
-    padding: 24px 0 clamp(64px, 8vw, 120px);
-    border-top: 2px solid var(--color-desvio);
-    color: var(--color-desvio);
+    grid-column: 1 / -1;
+    padding-block: clamp(16px, 1.5vw, 24px);
+    background: var(--color-desvio);
+    color: var(--color-marfil);
     font-size: clamp(19px, 1.6vw, 25px);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.35;
   }
+  /* En celular es una lista sobre la orilla oscura, sin tarjetas */
   @media (max-width: 760px) {
-    .apertura {
-      color: inherit;
-    }
-    .apertura::after {
-      display: none;
-    }
     .control :global(.imagen) {
       height: 62svh;
+      mask: linear-gradient(#000 70%, transparent);
     }
-    .texto {
-      position: static;
-      max-width: none;
-      padding: 32px 20px 0;
-      text-shadow: none;
+    .control .escena {
+      background: var(--color-selva);
     }
-    .preguntas {
+    .respuestas {
       grid-template-columns: 1fr;
-      padding-top: 44px;
+      gap: 0;
+      padding: 0 20px 16px;
     }
+    .respuesta {
+      padding: 13px 0;
+      border-top: 1px solid rgb(243 239 230 / 0.3);
+      border-radius: 0;
+      background: none;
+      color: var(--color-marfil);
+      text-shadow: 0 0 14px rgb(12 14 8 / 0.95), 0 0 5px rgb(12 14 8 / 0.8);
+    }
+    .respuesta p {
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .guardia {
+      margin-top: 6px;
+      padding: 14px 18px;
+      font-size: 18px;
+    }
+  }
+  :global(html:not(.con-movimiento)) .control::after {
+    display: none;
+  }
+  :global(html:not(.con-movimiento)) .respuestas {
+    position: relative;
+    height: auto;
+    margin-top: 0;
+    padding-block: 14px 40px;
+  }
+  :global(html:not(.con-movimiento)) .ancla {
+    top: auto;
+    bottom: 100svh;
   }
 </style>
 
@@ -132,14 +162,31 @@ const preguntas = [
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   gsap.registerPlugin(ScrollTrigger);
 
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (document.documentElement.classList.contains('con-movimiento')) {
     document.querySelectorAll<HTMLElement>('[data-control]').forEach((raiz) => {
       const agua = raiz.querySelector('[data-agua]');
       gsap.set(agua, { opacity: 1 });
       gsap.fromTo(agua, { yPercent: -5 }, {
         yPercent: 0, ease: 'none',
-        scrollTrigger: { trigger: raiz, start: 'top 35%', end: 'top -45%', scrub: 0.8 },
+        scrollTrigger: { trigger: raiz, start: 'top -40%', end: 'top -130%', scrub: 0.8 },
       });
+      // El título cede lugar y las respuestas se despliegan de a una, sin moverse de su sitio
+      const alto = () => raiz.querySelector<HTMLElement>('[data-escena]')!.offsetHeight;
+      const intro = raiz.querySelector<HTMLElement>('[data-intro]')!, menu = document.querySelector<HTMLElement>('[data-cabecera]')!;
+      const enCelular = () => innerWidth <= 760;
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: raiz, scrub: 0.6, invalidateOnRefresh: true,
+          start: () => `top+=${1.25 * alto()} top`, end: () => `top+=${2.2 * alto()} top`,
+        },
+      })
+        .fromTo(intro, { y: 0, opacity: 1 }, {
+          y: () => (enCelular() ? -60 : -(intro.offsetTop - menu.offsetHeight - 20)), opacity: () => (enCelular() ? 0 : 1),
+          duration: 0.8, ease: 'power2.inOut',
+        })
+        .to(raiz.querySelectorAll('[data-respuesta]'), {
+          clipPath: () => `inset(0 0 0% 0 round ${enCelular() ? 0 : 22}px)`, duration: 0.7, stagger: 0.38, ease: 'power2.out',
+        }, 0.45);
     });
   }
 </script>

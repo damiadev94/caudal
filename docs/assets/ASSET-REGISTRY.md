@@ -6,6 +6,7 @@
 | A1 web | `public/assets/hero/delta.jpg` | 1 a 3 | A1 sin el bote, que ahora se mueve aparte | 361 KB | Integrado |
 | M1 | `public/assets/hero/mapa-rios.png` | 1 a 3 | Derivado de A1: cauce, orden de llegada y brazo | 119 KB | Integrado |
 | M2 | `public/assets/hero/mapa-flujo.png` | 1 a 3 | Derivado de A1: dirección de la corriente | 257 KB | Integrado |
+| M4 | `public/assets/hero/mapa-llegada.png` | 4 | Derivado de M1: cuándo llega la luz a cada punto, saliendo de los ríos | 22 KB | Integrado |
 | B1 | `public/assets/hero/bote.png` | 1 a 3 | Recorte de A1 como cociente de luz | 32 KB | Integrado |
 | A2 | `docs/assets/originals/A2-agua-quieta.png` | 2 | Imagen generada por Damian con IA, prompt en `PROMPTS.md` | original | Aprobado |
 | A2 web | `public/assets/causa/agua-quieta.jpg` | 2 | A2 en JPG, 1672×941, sin retoques | 373 KB | Integrado |

@@ -1,48 +1,46 @@
 ---
 // Escena 6 (El turno). Mismo encuadre que el inicio: cae la noche y el bote llega al muelle.
 import FotoFija from '@/components/FotoFija.astro';
+import Palabras from '@/components/Palabras.astro';
 import { site } from '@/config/site';
 ---
 
-<section id="turno" class="turno" data-turno data-tono="oscuro" aria-labelledby="titulo-turno">
-  <FotoFija src="/assets/turno/noche.jpg" alt="El mismo delta de noche, con una luz en el muelle" foco={0.66} focoCelular={0.66} class="imagen">
-    <img class="bote" data-bote src="/assets/turno/bote.png" alt="" width="36" height="54" loading="lazy" />
-    <img class="dia" data-dia src="/assets/tratamiento/cauce.jpg" alt="" width="1672" height="941" loading="lazy" />
-  </FotoFija>
-  <div class="sombra"></div>
-  <div class="contenido">
-    <h2 id="titulo-turno">Contanos qué te pasa</h2>
-    <p>Escribinos por WhatsApp y coordinamos tu primera consulta.</p>
-    {/* Sin JavaScript manda el mensaje general. Con JavaScript, turno.ts arma uno con los datos. */}
-    <form action={`https://wa.me/${site.whatsapp}`} method="get" target="_blank" data-formulario>
-      <input type="hidden" name="text" value={site.mensajeWhatsapp} data-mensaje />
-      <label>Nombre <input type="text" autocomplete="name" required data-nombre /></label>
-      <label>Qué notaste en tus piernas <textarea rows="2" data-motivo></textarea></label>
-      <label>Días que te sirven <input type="text" data-dias /></label>
-      <button class="boton" type="submit">Pedir turno por WhatsApp</button>
-    </form>
-    <p class="nota">Este sitio no guarda tus datos: se abre WhatsApp con el mensaje escrito y lo mandás vos.</p>
+<section class="revela turno" data-turno data-tono="foto" data-tono-celular="oscuro" aria-labelledby="titulo-turno">
+  <div class="escena" data-escena>
+    <FotoFija src="/assets/turno/noche.jpg" alt="El mismo delta de noche, con una luz en el muelle" foco={0.66} focoCelular={0.66} class="imagen" vivo="turno" pausa={false}>
+      <img class="bote" data-bote src="/assets/turno/bote.png" alt="" width="36" height="54" loading="lazy" />
+    </FotoFija>
+    <div class="velo"></div>
   </div>
-  <footer>{site.aviso}</footer>
+  <div id="turno" class="hoja">
+    <div class="ficha">
+      <h2 id="titulo-turno" data-titulo><Palabras texto="Contanos qué te pasa" /></h2>
+      <p>Escribinos por WhatsApp y coordinamos tu primera consulta.</p>
+      {/* Sin JavaScript manda el mensaje general. Con JavaScript, turno.ts arma uno con los datos. */}
+      <form action={`https://wa.me/${site.whatsapp}`} method="get" target="_blank" data-formulario>
+        <input type="hidden" name="text" value={site.mensajeWhatsapp} data-mensaje />
+        <label>Nombre <input type="text" autocomplete="name" required data-nombre /></label>
+        <label>Qué notaste en tus piernas <textarea rows="2" data-motivo data-lenis-prevent-wheel></textarea></label>
+        <label>Días que te sirven <input type="text" data-dias /></label>
+        <button class="boton" type="submit">Pedir turno por WhatsApp</button>
+      </form>
+      <p class="nota">Este sitio no guarda tus datos: se abre WhatsApp con el mensaje escrito y lo mandás vos.</p>
+    </div>
+    <footer>
+      <p>{site.aviso}</p>
+      <button type="button" class="pausa" data-pausa aria-pressed="false">Pausar movimiento</button>
+    </footer>
+  </div>
 </section>
 
 <style>
-  .turno {
-    position: relative;
+  .turno .escena {
     background: #070b0c;
   }
-  .turno :global(.imagen) {
-    position: absolute;
-    inset: 0;
-  }
-  .dia {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    opacity: 0;
-    will-change: opacity;
+  /* La noche se abre desde el farol. --lx y --ly: dónde está en la pantalla (turno.ts) */
+  .escena.asoma:not(.plena) {
+    --radio-luz: calc(var(--p) * var(--p) * 165vmax);
+    mask: radial-gradient(circle at var(--lx, 64%) var(--ly, 65%), #000 calc(var(--radio-luz) * 0.8), transparent var(--radio-luz));
   }
   /* Medidas sobre la foto de 1672 × 941 */
   .bote {
@@ -53,36 +51,46 @@ import { site } from '@/config/site';
     height: auto;
     max-width: none;
   }
-  .sombra {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgb(7 11 12 / 0.82) 12%, rgb(7 11 12 / 0) 58%);
-  }
-  .contenido {
+  /* Primero se abre la noche y llega el bote. Después sube la ficha */
+  .hoja {
+    margin-top: 110svh;
     position: relative;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
     min-height: 100svh;
-    max-width: calc(min(500px, 40vw) + var(--spacing-margen));
-    padding: 120px 0 84px var(--spacing-margen);
+    padding: calc(var(--menu) + 8px) var(--spacing-margen) 24px;
+    pointer-events: none;
+  }
+  .hoja > * {
+    pointer-events: auto;
+  }
+  .ficha {
+    width: min(560px, 46vw);
+    padding: clamp(20px, 2.2vw, 40px);
+    border-radius: var(--radio);
+    background: var(--color-marfil);
+    color: var(--color-corteza);
+  }
+  .ficha :global(:focus-visible) {
+    outline-color: var(--color-agua-honda);
   }
   h2 {
-    font-size: clamp(34px, 3.7vw, 62px);
+    font-size: clamp(30px, 3vw, 50px);
     line-height: 1.06;
   }
-  .contenido > p {
-    margin-top: 14px;
-    font-size: clamp(17px, 1.3vw, 21px);
+  .ficha > p {
+    margin-top: 10px;
   }
   form {
     display: grid;
-    gap: 16px;
-    margin-top: 24px;
+    gap: 14px;
+    margin-top: 20px;
   }
   label {
     display: grid;
-    gap: 6px;
+    gap: 5px;
     font-weight: 600;
   }
   label input,
@@ -90,9 +98,11 @@ import { site } from '@/config/site';
     width: 100%;
     min-height: 48px;
     padding: 10px 14px;
-    border: 1px solid rgb(243 239 230 / 0.55);
+    border: 1px solid rgb(27 33 24 / 0.55);
     border-radius: 6px;
-    background: rgb(7 11 12 / 0.72);
+    background: #fff;
+    color: var(--color-corteza);
+    color-scheme: light;
     font-weight: 400;
     line-height: 1.5;
   }
@@ -101,37 +111,105 @@ import { site } from '@/config/site';
   }
   .boton {
     justify-self: start;
-    margin-top: 6px;
+    margin-top: 4px;
+    background: var(--color-corteza);
+    color: var(--color-marfil);
     cursor: pointer;
   }
-  .contenido > .nota {
+  .boton:hover {
+    background: #000;
+    color: #fff;
+  }
+  .ficha > .nota {
     font-size: 15px;
-    opacity: 0.85;
+    line-height: 1.4;
   }
   footer {
-    position: absolute;
-    left: var(--spacing-margen);
-    bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
     font-size: 14px;
-    opacity: 0.85;
+    text-shadow: 0 1px 10px #000;
+  }
+  .pausa {
+    display: none;
+  }
+  :global(.con-movimiento) .pausa {
+    display: block;
+    min-height: 44px;
+    margin-block: -12px;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-shadow: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* Notebook: la ficha entera entra en una pantalla */
+  @media (min-width: 761px) and (max-height: 860px) {
+    .ficha {
+      padding: 22px 28px;
+    }
+    h2 {
+      font-size: clamp(28px, 2.4vw, 38px);
+    }
+    .ficha > p {
+      margin-top: 6px;
+    }
+    form {
+      gap: 10px;
+      margin-top: 12px;
+    }
+    label {
+      gap: 3px;
+    }
+  }
+  @media (min-width: 761px) and (max-height: 700px) {
+    .hoja {
+      padding-bottom: 12px;
+    }
+    .ficha {
+      padding: 14px 24px;
+    }
+    form {
+      gap: 7px;
+      margin-top: 8px;
+    }
+    label input,
+    textarea,
+    .boton {
+      min-height: 44px;
+      padding-block: 7px;
+    }
+    .ficha > .nota {
+      font-size: 14px;
+    }
   }
   @media (max-width: 760px) {
     .turno :global(.imagen) {
-      inset: 0 0 auto;
-      height: 52svh;
+      height: 70svh;
       mask: linear-gradient(#000 72%, transparent);
     }
-    .sombra {
-      display: none;
+    .hoja {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 22px;
+      margin-top: 80svh;
+      padding: calc(var(--menu) + 10px) 12px 22px;
     }
-    .contenido {
-      min-height: 0;
-      max-width: none;
-      padding: 46svh 20px 96px;
+    .ficha {
+      width: auto;
+      padding: 24px 18px;
     }
     .boton {
       justify-self: stretch;
     }
+    footer {
+      justify-content: space-between;
+      padding-inline: 8px;
+    }
+  }
+  :global(html:not(.con-movimiento)) .hoja {
+    margin-top: -100svh;
   }
 </style>
 

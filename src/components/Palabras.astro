@@ -1,0 +1,7 @@
+---
+// Un título partido en palabras para que entren de a una. El lector de pantalla lee el texto corrido.
+interface Props { texto: string }
+const palabras = Astro.props.texto.split(' ');
+---
+
+{palabras.map((p, i) => <><span class="palabra"><span style={`--i:${i}`}>{p}</span></span>{' '}</>)}

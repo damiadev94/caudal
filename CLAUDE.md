@@ -12,7 +12,7 @@ Hablá en español rioplatense. Respuestas cortas, con una recomendación y su m
 No reabras decisiones aprobadas sin un problema nuevo y concreto.
 
 ## Stack
-Astro (estático) · Tailwind 4 con tokens en `src/styles/global.css` · GSAP ScrollTrigger · WebGL propio para el hero. TypeScript estricto. npm. Sin base de datos, sin React, sin librería 3D.
+Astro (estático) · Tailwind 4 con tokens en `src/styles/global.css` · GSAP ScrollTrigger · Lenis (rueda suave) · WebGL propio para el hero. TypeScript estricto. npm. Sin base de datos, sin React, sin librería 3D.
 
 ## Comandos
 - `npm run dev`: desarrollo
@@ -24,6 +24,8 @@ Astro (estático) · Tailwind 4 con tokens en `src/styles/global.css` · GSAP Sc
 - `src/config/site.ts`: marca, menú y WhatsApp. Lo que cambia con la marca va acá.
 - `src/scenes/sNN-nombre/`: una carpeta por escena, con su `.astro` y su código.
 - `src/scenes/s01-desvio/`: escenas 1, 2 y 3. `motor.ts` (ajustes arriba de todo), `agua.frag.glsl` (shader), `trayectos.ts` (puntos sobre la foto), `webgl.ts`.
+- `src/scripts/`: scroll suave (`scroll.ts`), entradas de texto (`entradas.ts`) y pausa general (`pausa.ts`).
+- `src/vivo/`: agua y viento sobre las fotos de las escenas 4 a 6.
 - `docs/assets/`: registro, prompts y originales.
 
 ## Convenciones

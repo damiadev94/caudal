@@ -27,5 +27,15 @@ const { titulo = site.titulo, descripcion = site.descripcion } = Astro.props;
   </head>
   <body>
     <slot />
+    <script>
+      import { iniciarScroll } from '@/scripts/scroll';
+      import { iniciarEntradas } from '@/scripts/entradas';
+      import { iniciarPausa } from '@/scripts/pausa';
+      import { iniciarFotosVivas } from '@/vivo/vivo';
+      iniciarScroll();
+      iniciarPausa();
+      iniciarEntradas();
+      iniciarFotosVivas();
+    </script>
   </body>
 </html>

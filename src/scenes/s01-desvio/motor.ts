@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import fragmento from './agua.frag.glsl?raw';
+import { alPausar } from '@/scripts/pausa';
 import { RUTA_BOTE, RUTA_LENTE } from './trayectos';
 import { crearImagen, crearPlano, prepararTextura } from './webgl';
 
@@ -21,11 +22,12 @@ const RUTA_CERCA = '/assets/causa/agua-quieta.jpg';
 const CERCA = {
   curva: [0.622, 0.462], // la curva del brazo en A1: ahí termina la cámara
   foco: [0.61, 0.47], // el mismo lugar en A2
-  escala: 1.04, // tamaño final de A2: 1 = justo llena la pantalla
+  escala: 1.06, // tamaño de A2 al llegar: 1 = justo llena la pantalla
+  sigue: 0.16, // cuánto más se acerca mientras se lee el texto
   acercamiento: 7, // cuánto se acerca la cámara en total. Las dos fotos crecen a la misma velocidad
   fundido: [0.48, 0.96], // tramo de la bajada en el que A1 pasa a ser A2
 } as const;
-/** Recorrido con scroll, en vh. LARGO es el alto de .recorrido menos una pantalla (ver Desvio.astro). */
+/** Recorrido con scroll, en vh. LARGO es el alto de .recorrido menos tres pantallas (ver Desvio.astro). */
 const LARGO = 640;
 const SCROLL = {
   aperturaSale: [8, 46],
@@ -33,14 +35,16 @@ const SCROLL = {
   causaEntra: [186, 217],
   senales: [228, 255, 281, 308],
   cierre: 338,
+  sostiene: [195, 400], // la cámara no frena mientras está el texto
   causaSale: [368, 390],
   subida: [372, 478],
-  miradaEntra: [452, 482],
+  miradaEntra: [444, 540],
   barrido: [478, 592],
   color: [592, 618],
+  acompana: [440, 640], // en la 3 se acerca de a poco
 } as const;
 /** Qué tan rápido alcanzan al scroll la cámara y los textos. Más bajo = más suave y con más demora. */
-const SEGUIMIENTO = 15;
+const SEGUIMIENTO = 12; // la rueda ya llega suavizada por scripts/scroll.ts
 /** Entrada, en segundos. */
 const TIEMPOS = {
   aguaSube: [0.5, 3.6],
@@ -74,8 +78,9 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   const apertura = q('[data-apertura]'), causa = q('[data-causa]'), mirada = q('[data-mirada]'), cartel = q('[data-cartel]');
   const linea1 = q('[data-linea1]'), linea2 = q('[data-linea2]'), detalle = q('[data-detalle]');
   const cerca = q('[data-cerca]'), mapaFijo = q('[data-mapa]'), cierre = q('[data-cierre]');
+  const tituloCausa = q('[data-causa] h2'), tituloMirada = q('[data-mirada] h2');
   const senales = [...raiz.querySelectorAll<HTMLElement>('[data-senal]')];
-  const controles = q('[data-controles]'), botonPausa = q<HTMLButtonElement>('[data-pausa]');
+  const controles = q('[data-controles]');
   const repetir = raiz.querySelector<HTMLButtonElement>('[data-repetir]');
 
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -129,24 +134,28 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     apertura.style.transform = `translateY(${-60 * (1 - sale)}px)`;
     apertura.inert = sale === 0;
     causa.style.opacity = `${entra}`;
-    causa.style.transform = `translateY(${(p > SCROLL.cierre ? -40 : 30) * (1 - entra)}px)`;
+    // no llegan y se clavan: suben despacio todo el tiempo que se ven
+    const viaje = (a: number, b: number) => (celular ? 8 - 30 * tramo(p, [a, b]) : 26 - 66 * tramo(p, [a, b]));
+    causa.style.transform = `translateY(${viaje(SCROLL.causaEntra[0], SCROLL.causaSale[1])}px)`;
+    ver(tituloCausa, p > SCROLL.causaEntra[0] + 8);
     causa.style.pointerEvents = entra > 0.5 ? 'auto' : 'none';
     senales.forEach((s, i) => ver(s, p > SCROLL.senales[i]));
     ver(cierre, p > SCROLL.cierre);
-    mirada.style.opacity = `${mira}`;
-    mirada.style.transform = `translateY(${30 * (1 - mira)}px)`;
+    mirada.style.opacity = p > SCROLL.miradaEntra[0] ? `${calma}` : '0'; // lo descubre la línea: ver barrerTexto
+    ver(tituloMirada, p > SCROLL.miradaEntra[0]);
     mirada.inert = mira < 0.5;
+    mirada.style.pointerEvents = mira < 0.5 ? 'none' : 'auto';
     mapaFijo.style.opacity = `${mira}`; // respaldo sin WebGL
     cerca.style.opacity = `${fundido(bajada(p))}`;
   }
 
-  let antes = 0, pedido = 0;
+  let antes = 0, pedido = 0, dejarPausa: (() => void) | undefined;
   let recorrido: ScrollTrigger | undefined;
   if (!quieto) {
     recorrido = ScrollTrigger.create({
       trigger: raiz,
       start: 'top top',
-      end: 'bottom bottom',
+      end: () => `+=${raiz.offsetHeight - 2 * escenario.offsetHeight - innerHeight}`, // el resto es para que se revele la escena 4
       onUpdate: (s) => recibirScroll(s.progress),
       onRefresh: (s) => recibirScroll(s.progress),
     });
@@ -201,7 +210,7 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   /** Hasta dónde llega el titular, para que el cartel no lo pise. */
   function medirTexto() {
     bordeTexto = 0;
-    raiz.querySelectorAll('.palabra').forEach((p) => (bordeTexto = Math.max(bordeTexto, p.getBoundingClientRect().right)));
+    apertura.querySelectorAll('.palabra').forEach((p) => (bordeTexto = Math.max(bordeTexto, p.getBoundingClientRect().right)));
     const r = document.createRange();
     r.selectNodeContents(detalle.querySelector('p')!);
     for (const c of r.getClientRects()) bordeTexto = Math.max(bordeTexto, c.right);
@@ -228,13 +237,15 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   /** Arranca pegada al pie, retrocede con el agua, después flota. El scroll la acerca al desvío. */
   function camara() {
     const cerca = 1 - suave(tramo(tiempo, TIEMPOS.camaraRetrocede)), flota = suave(tramo(tiempo, [4, 8])), z = bajada(avance);
-    const [cx, cy] = CERCA.curva, k = (1 - z) ** 2, firme = 1 - 0.85 * z;
+    const [cx, cy] = CERCA.curva, k = (1 - z) ** 2, firme = 1 - 0.7 * z;
+    const sigue = 1 + CERCA.sigue * tramo(avance, SCROLL.sostiene) * z, acompana = suave(tramo(avance, SCROLL.acompana));
     const deriva = [
-      (0.01 * Math.sin(tiempo * 0.23) * flota + paralaje.x) * firme,
-      (0.011 * Math.sin(tiempo * 0.18 + 1) * flota + paralaje.y) * firme,
+      (0.014 * Math.sin(tiempo * 0.27) * flota + paralaje.x) * firme,
+      (0.013 * Math.sin(tiempo * 0.21 + 1) * flota + paralaje.y) * firme,
     ];
     return {
-      zoom: (1.075 + 0.74 * cerca + 0.035 * pico(3.9, 4.6, 6.4) + 0.012 * Math.sin(tiempo * 0.19) * flota) * CERCA.acercamiento ** z,
+      zoom: (1.095 + 0.09 * acompana + 0.74 * cerca + 0.035 * pico(3.9, 4.6, 6.4) + 0.012 * Math.sin(tiempo * 0.19) * flota) * CERCA.acercamiento ** z * sigue,
+      sigue,
       x: cx + (ANCLA[0] - cx) * k - 0.04 * cerca + deriva[0],
       y: cy + (ANCLA[1] - cy) * k + 0.25 * cerca + deriva[1],
       deriva,
@@ -303,8 +314,8 @@ export async function iniciarDesvio(raiz: HTMLElement) {
   function alMover(e: PointerEvent) {
     const dedo = e.pointerType === 'touch';
     if (!dedo) {
-      paralaje.haciaX = (e.clientX / innerWidth - 0.5) * 0.011;
-      paralaje.haciaY = (e.clientY / innerHeight - 0.5) * 0.012;
+      paralaje.haciaX = (e.clientX / innerWidth - 0.5) * 0.015;
+      paralaje.haciaY = (e.clientY / innerHeight - 0.5) * 0.014;
     }
     if ((e.target as Element).closest?.('[data-tapa-lente]')) {
       lente.haciaOn = 0;
@@ -338,12 +349,32 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     lente.haciaOn = 1;
   }
 
+  /** La línea del estudio también descubre el texto de la escena 3: se ve lo que quedó debajo de ella. */
+  function barrerTexto(c: Camara) {
+    if (avance < SCROLL.miradaEntra[0]) return;
+    const alto = lienzo.clientHeight;
+    // En celular el texto está debajo de la imagen: la línea sale del borde de abajo y llega a la foto justo cuando empieza el barrido
+    const y = celular
+      ? innerHeight - (innerHeight - alto) * tramo(avance, [SCROLL.miradaEntra[0], SCROLL.barrido[0] + 6]) - alto * tramo(avance, SCROLL.barrido)
+      : ((((1.03 - 1.06 * tramo(avance, SCROLL.barrido)) - c.y) * c.zoom + ANCLA[1] - encuadre[1]) / encuadre[3]) * alto;
+    const tapa = acotar(y - mirada.offsetTop, 0, mirada.offsetHeight + 20);
+    mirada.style.clipPath = tapa > 0 ? `inset(${tapa.toFixed(1)}px -20px -20px)` : 'none';
+  }
+
+  /** Los textos flotan apenas, en contra de la cámara: dan profundidad y nunca quedan clavados. */
+  function flotar() {
+    const k = celular ? 0.5 : 1;
+    const x = (4 * Math.sin(tiempo * 0.37) - paralaje.x * 900) * k, y = (5 * Math.sin(tiempo * 0.29 + 1) - paralaje.y * 700) * k;
+    for (const b of [apertura, causa, mirada]) if (b.style.opacity !== '0') b.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+  }
+
   /* ---------- Dibujo ---------- */
 
   function dibujar() {
     const z = bajada(avance), c = camara(), b = bote(), vuelo = (tiempo + 6) % 19;
     const apaga = suave(tramo(avance, [380, 450])); // el ecodoppler del cursor es solo de la escena 1
     const on = lente.on * (1 - tramo(z, [0.1, 0.5])) * (1 - tramo(avance, [100, 200])) * tramo(tiempo, [4.6, 5.4]);
+    barrerTexto(c);
     const radio = ((celular ? 0.185 : 0.15) * encuadre[3]) / c.zoom;
     moverCartel(on, radio, c);
     const f = fundido(z) * cercaOn;
@@ -368,9 +399,9 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     const prop = lienzo.clientWidth / lienzo.clientHeight, propFoto = FOTO.ancho / FOTO.alto;
     const ventana = [Math.min(1, prop / propFoto), Math.min(1, propFoto / prop)]; // A2 cubre la pantalla
     const ancla = [0, 1].map((i) => (ANCLA[i] - encuadre[i]) / encuadre[i + 2]);
-    const escala = CERCA.escala * CERCA.acercamiento ** (z - 1);
+    const final = CERCA.escala * c.sigue, escala = final * CERCA.acercamiento ** (z - 1);
     const foco = CERCA.foco.map((v, i) => {
-      const ancho = ventana[i] / CERCA.escala; // que el cuadro final no se salga de la foto
+      const ancho = ventana[i] / final; // que el cuadro final no se salga de la foto
       return acotar(v, ancla[i] * ancho, 1 - (1 - ancla[i]) * ancho) + (c.deriva[i] * c.zoom) / escala;
     });
     return { uAnclaPantalla: ancla, uCercaFoco: foco, uCercaVentana: ventana.map((v) => v / escala), uCercaLuz: 1 };
@@ -401,6 +432,7 @@ export async function iniciarDesvio(raiz: HTMLElement) {
       paralaje.x += (paralaje.haciaX - paralaje.x) * acercar(d, 2.2);
       paralaje.y += (paralaje.haciaY - paralaje.y) * acercar(d, 2.2);
     }
+    flotar();
     vigilar(duracion);
     verTextos();
     dibujar();
@@ -426,7 +458,7 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     }).catch((e: unknown) => console.warn('No cargó A2: la bajada termina sobre A1.', e));
   }
 
-  const vista = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+  const vista = new IntersectionObserver((es) => (visible = es.at(-1)!.isIntersecting));
   vista.observe(escenario);
 
   if (quieto || captura) {
@@ -453,14 +485,12 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     addEventListener('pointermove', alMover, oir);
     addEventListener('pointerdown', alMover, oir);
     document.documentElement.addEventListener('pointerleave', soltar, oir);
-    botonPausa.addEventListener('click', () => {
-      pausado = !pausado;
+    dejarPausa = alPausar((si) => {
+      pausado = si;
       if (pausado && mano.hasta !== Infinity) lente.haciaOn = 0;
       if (pausado) tiempo = Math.max(tiempo, TIEMPOS.fin);
       inicioSolo = 0;
-      botonPausa.setAttribute('aria-pressed', `${pausado}`);
-      botonPausa.textContent = pausado ? 'Reanudar movimiento' : 'Pausar movimiento';
-    }, { signal: baja.signal });
+    });
     repetir?.addEventListener('click', () => {
       scrollTo({ top: 0, behavior: 'instant' });
       tiempo = 0;
@@ -475,6 +505,7 @@ export async function iniciarDesvio(raiz: HTMLElement) {
     cancelAnimationFrame(pedido);
     vista.disconnect();
     recorrido?.kill();
+    dejarPausa?.();
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }

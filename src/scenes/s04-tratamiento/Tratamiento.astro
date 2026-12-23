@@ -1,181 +1,134 @@
 ---
-// Escena 4 (El tratamiento). La elección es un grupo de opciones: funciona con teclado y sin JavaScript.
+// Escena 4 (El tratamiento). El día se derrama desde los ríos (lo dibuja vivo.frag.glsl). Después la foto queda fija y las tarjetas suben y se apilan. Cada una lleva la cámara a su punto.
 import FotoFija from '@/components/FotoFija.astro';
+import Palabras from '@/components/Palabras.astro';
 
 // x, y: punto del río que se ilumina, en % de la foto. Es una imagen, no un mapa anatómico.
 const tratamientos = [
-  { id: 'escleroterapia', nombre: 'Escleroterapia', texto: 'Un líquido o espuma cierra la vena desde adentro', x: 57, y: 64, r: 11 },
-  { id: 'laser', nombre: 'Láser o radiofrecuencia', texto: 'El calor cierra la vena más grande, con una fibra fina que se guía por ecografía', x: 80, y: 33, r: 17 },
-  { id: 'microcirugia', nombre: 'Microcirugía', texto: 'Se retira la vena por incisiones muy pequeñas', x: 64, y: 47, r: 9 },
-  { id: 'aranitas', nombre: 'Láser para arañitas', texto: 'La luz actúa sobre los vasos más finos, desde la piel', x: 40, y: 36, r: 12 },
+  { nombre: 'Escleroterapia', texto: 'Un líquido o espuma cierra la vena desde adentro', x: 57, y: 64, r: 11 },
+  { nombre: 'Láser o radiofrecuencia', texto: 'El calor cierra la vena más grande, con una fibra fina que se guía por ecografía', x: 80, y: 33, r: 17 },
+  { nombre: 'Microcirugía', texto: 'Se retira la vena por incisiones muy pequeñas', x: 64, y: 47, r: 9 },
+  { nombre: 'Láser para arañitas', texto: 'La luz actúa sobre los vasos más finos, desde la piel', x: 40, y: 36, r: 12 },
 ];
-const estilos = tratamientos
-  .map((t) => `.tratamiento:has(#t-${t.id}:checked){--x:${t.x}%;--y:${t.y}%;--r:${t.r}%}`)
-  .join('');
 ---
 
-<section id="tratamientos" class="tratamiento" data-tono="claro" aria-labelledby="titulo-tratamiento">
-  <div class="texto">
-    <h2 id="titulo-tratamiento">Se cierra el desvío y la sangre sigue por otro camino</h2>
-    <p class="bajada">
-      Las venas sanas toman ese trabajo. La técnica depende del tamaño de la vena y de lo que muestre el estudio.
-    </p>
-    <fieldset>
-      <legend class="sr-only">Tratamientos</legend>
-      {tratamientos.map((t, i) => (
-        <label>
-          <input type="radio" name="tratamiento" id={`t-${t.id}`} checked={i === 0} />
-          <span class="nombre">{t.nombre}</span>
-          <span class="que">{t.texto}</span>
-        </label>
-      ))}
-    </fieldset>
+<section class="revela tratamiento" data-tratamiento data-tono="foto" aria-labelledby="titulo-tratamiento">
+  <span id="tratamientos" class="ancla"></span>
+  <div class="escena" data-escena>
+    <FotoFija src="/assets/tratamiento/cauce.jpg" alt="El delta de mañana: el brazo desbordado ya no está y el río sigue por sus cauces" foco={0.66} focoCelular={0.62} class="imagen" vivo="tratamiento">
+      <div class="luz"></div>
+    </FotoFija>
+    <div class="velo"></div>
+    <div class="intro" data-cede>
+      <h2 id="titulo-tratamiento" data-titulo><Palabras texto="Se cierra el desvío y la sangre sigue por otro camino" /></h2>
+      <p data-entra style="--orden:3">
+        Las venas sanas toman ese trabajo. La técnica depende del tamaño de la vena y de lo que muestre el estudio.
+      </p>
+    </div>
   </div>
-  <FotoFija src="/assets/tratamiento/cauce.jpg" alt="El delta de mañana: el brazo desbordado ya no está y el río sigue por sus cauces" foco={0.66} focoCelular={0.62} class="imagen">
-    <div class="luz"></div>
-  </FotoFija>
+  <ul class="pila" data-pila>
+    {tratamientos.map((t, i) => (
+      <li class="tarjeta" data-tarjeta data-x={t.x} data-y={t.y} data-r={t.r} style={`--n:${i}`}>
+        <h3>{t.nombre}</h3>
+        <p>{t.texto}</p>
+      </li>
+    ))}
+  </ul>
 </section>
-<style is:inline set:html={estilos}></style>
 
 <style is:global>
-  /* Registradas para que la luz viaje de un punto al otro */
-  @property --x { syntax: '<percentage>'; inherits: true; initial-value: 57%; }
-  @property --y { syntax: '<percentage>'; inherits: true; initial-value: 64%; }
-  @property --r { syntax: '<percentage>'; inherits: true; initial-value: 11%; }
+  /* Registradas para que la cámara y la luz viajen de un punto al otro */
+  @property --x { syntax: '<percentage>'; inherits: true; initial-value: 66%; }
+  @property --y { syntax: '<percentage>'; inherits: true; initial-value: 43%; }
+  @property --r { syntax: '<percentage>'; inherits: true; initial-value: 60%; }
+  @property --z { syntax: '<number>'; inherits: true; initial-value: 1.185; }
 </style>
 <style>
   .tratamiento {
-    display: grid;
-    grid-template-columns: 52fr 48fr;
-    background: var(--color-marfil);
-    color: var(--color-corteza);
-    scroll-margin-top: 0;
+    /* Arranca con el mismo encuadre con el que termina el hero: ANCLA y el zoom final de motor.ts */
+    --mira-x: 66cqw;
+    --mira-y: calc(50cqh - 7%);
     transition:
-      --x 1s var(--ease-agua),
-      --y 1s var(--ease-agua),
-      --r 1s var(--ease-agua);
+      --x 1.9s var(--ease-agua),
+      --y 1.9s var(--ease-agua),
+      --r 1.9s var(--ease-agua),
+      --z 2.4s var(--ease-agua);
   }
-  .texto {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 100svh;
-    padding: 140px clamp(32px, 5vw, 88px) 72px var(--spacing-margen);
-  }
-  h2 {
-    max-width: 13em;
-    font-size: clamp(34px, 3.5vw, 58px);
-    line-height: 1.06;
-  }
-  .bajada {
-    max-width: 30em;
-    margin-top: 20px;
-    font-size: clamp(17px, 1.3vw, 21px);
-  }
-  fieldset {
-    margin-top: 32px;
-    border-top: 1px solid rgb(27 33 24 / 0.22);
-  }
-  label {
-    position: relative;
-    display: grid;
-    grid-template-columns: 11.5em 1fr;
-    gap: 4px 24px;
-    align-items: baseline;
-    padding: 17px 8px 17px 22px;
-    border-bottom: 1px solid rgb(27 33 24 / 0.22);
-    cursor: pointer;
-  }
-  /* la marca de la fila elegida es un cauce que sube */
-  label::before {
-    content: '';
-    position: absolute;
+  /* La cámara lleva el punto elegido al lugar libre de la pantalla, sin salirse de la foto */
+  .tratamiento :global(.imagen .foto) {
+    top: 0;
     left: 0;
-    top: 0;
-    bottom: 0;
-    width: 5px;
-    background: var(--color-agua);
-    transform: scaleY(0);
-    transform-origin: bottom;
-    transition: transform 0.7s var(--ease-agua);
+    transform-origin: 0 0;
+    transform: translate(
+        clamp(100cqw - 100% * var(--z), var(--mira-x) - var(--x) * var(--z), 0px),
+        clamp(100cqh - 100% * var(--z), var(--mira-y) - var(--y) * var(--z), 0px)
+      )
+      scale(var(--z));
   }
-  label:has(:checked)::before {
-    transform: none;
-  }
-  label:hover .nombre,
-  label:has(:checked) .nombre {
-    color: var(--color-agua-honda);
-  }
-  label:has(:focus-visible) {
-    outline: 3px solid var(--color-agua-honda);
-    outline-offset: -3px;
-  }
-  input {
+  .ancla {
     position: absolute;
-    opacity: 0;
+    top: 110svh;
   }
-  .nombre {
-    font-family: var(--font-titulo);
-    font-size: 21px;
-    font-weight: 600;
-    line-height: 1.25;
+  /* La foto fija se esconde: el shader dibuja solo lo que ya alcanzó la luz */
+  .escena :global(.viva img) {
+    visibility: hidden;
   }
-  .que {
-    font-size: 17px;
-    line-height: 1.45;
+  .escena:not(:has(:global(.viva))) {
+    opacity: var(--p, 1);
   }
-  .tratamiento :global(.imagen) {
-    position: sticky;
-    top: 0;
-    height: 100svh;
+  .escena .velo,
+  .luz {
+    opacity: var(--p, 1);
   }
   .luz {
     position: absolute;
     inset: 0;
     background: radial-gradient(
       circle at var(--x) var(--y),
-      rgb(255 214 150 / 0.2),
+      rgb(255 214 150 / 0.16),
       rgb(16 21 15 / 0) calc(var(--r) * 0.75),
       rgb(16 21 15 / 0.62) calc(var(--r) * 1.5)
     );
   }
-  @media (max-width: 1100px) {
-    label {
-      grid-template-columns: 1fr;
-    }
+  .tarjeta:nth-child(2) {
+    background: #ebe2d1;
+  }
+  .tarjeta:nth-child(3) {
+    background: #e2d5bf;
+  }
+  .tarjeta:nth-child(4) {
+    background: #d9c8ac;
   }
   @media (max-width: 760px) {
     .tratamiento {
-      display: flex;
-      flex-direction: column;
-    }
-    .texto {
-      display: contents;
-    }
-    h2,
-    .bajada {
-      margin-inline: 20px;
-    }
-    h2 {
-      margin-top: 112px;
-    }
-    .tratamiento :global(.imagen) {
-      order: 1;
-      top: 68px;
-      z-index: 1;
-      height: 34svh;
-      margin-top: 28px;
-    }
-    fieldset {
-      order: 2;
-      margin: 0 20px 64px;
-      border-top: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tratamiento,
-    label::before {
-      transition: none;
+      --mira-x: 50cqw;
+      --mira-y: 32cqh;
     }
   }
 </style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
+
+  if (document.documentElement.classList.contains('con-movimiento')) {
+    document.querySelectorAll<HTMLElement>('[data-tratamiento]').forEach((raiz) => {
+      const tarjetas = [...raiz.querySelectorAll<HTMLElement>('[data-tarjeta]')];
+      const mirar = (t?: HTMLElement) => {
+        for (const v of ['x', 'y', 'r']) {
+          if (t) raiz.style.setProperty(`--${v}`, `${t.dataset[v]}%`);
+          else raiz.style.removeProperty(`--${v}`);
+        }
+        raiz.style.setProperty('--z', t ? '1.4' : '1.185');
+      };
+      // La cámara sale hacia el punto cuando la tarjeta ya asoma
+      tarjetas.forEach((t, i) => {
+        ScrollTrigger.create({
+          trigger: t, start: 'top 82%',
+          onEnter: () => mirar(t), onLeaveBack: () => mirar(tarjetas[i - 1]),
+        });
+      });
+    });
+  }
+</script>

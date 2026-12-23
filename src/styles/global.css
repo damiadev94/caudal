@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@source not inline("visible"); /* la clase es nuestra: la utilidad de Tailwind mostraría títulos de escenas escondidas */
 @import '@fontsource/source-serif-4/latin-600.css';
 @import '@fontsource/instrument-sans/latin-400.css';
 @import '@fontsource/instrument-sans/latin-600.css';
@@ -22,6 +23,19 @@
   --ease-agua: cubic-bezier(0.16, 0.84, 0.24, 1);
 }
 
+:root {
+  --menu: 88px; /* alto del menú */
+  --radio: 22px; /* tarjetas */
+  --asoma: 58px; /* cuánto queda a la vista de cada tarjeta tapada */
+}
+@media (max-width: 760px) {
+  :root {
+    --menu: 73px;
+    --radio: 18px;
+    --asoma: 50px;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-selva);
@@ -40,6 +54,9 @@
     font-weight: 600;
     letter-spacing: -0.022em;
     text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty; /* sin palabras sueltas en la última línea */
   }
   :focus-visible {
     outline: 3px solid var(--color-foco);
@@ -69,5 +86,188 @@
     border-color: rgb(243 239 230 / 0.6);
     background: rgb(16 21 15 / 0.78);
     color: var(--color-marfil);
+  }
+}
+
+/* Entradas. Sin la clase con-movimiento todo se ve de una. Las dispara src/scripts/entradas.ts */
+@layer components {
+  .palabra {
+    display: inline-block;
+    overflow: clip;
+    padding: 0.16em 0.05em 0.2em 0;
+    margin: -0.16em -0.05em -0.2em 0;
+    vertical-align: top;
+  }
+  .palabra > span {
+    display: inline-block;
+  }
+  .con-movimiento [data-titulo] .palabra > span {
+    transition: transform 1.4s var(--ease-agua) calc(var(--i) * 75ms);
+  }
+  .con-movimiento [data-titulo]:not(.visible) .palabra > span {
+    transform: translateY(125%);
+  }
+  .con-movimiento [data-entra] {
+    transition:
+      opacity 1.2s ease-out calc(var(--orden, 0) * 120ms),
+      transform 1.6s var(--ease-agua) calc(var(--orden, 0) * 120ms);
+  }
+  .con-movimiento [data-entra]:not(.visible) {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  [data-deriva] {
+    translate: 0 var(--dy, 0px);
+  }
+}
+
+/* Escenas 4 a 6.
+   .revela  aparece en su lugar, encima de la anterior, que sigue fija. Cada una con su efecto, según --p (0 a 1).
+            Llega escondida una pantalla antes; por eso cada escena deja 200svh de más al final:
+            100 para que la siguiente se acomode y 100 para que se revele. Lo mueve src/scripts/entradas.ts
+   .escena  lo que queda fijo: la foto y el título.
+   .pila    las tarjetas que suben y se apilan. Solo en Tratamientos. */
+@layer components {
+  .revela {
+    position: relative;
+    z-index: 1;
+    margin-top: -200svh;
+    pointer-events: none;
+  }
+  .revela > * {
+    pointer-events: auto;
+  }
+  .escena {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+  .con-movimiento .revela > .escena:not(.asoma) {
+    visibility: hidden;
+  }
+  .escena > .imagen {
+    height: 100%;
+  }
+  /* El título llega cuando la imagen ya casi terminó de revelarse */
+  .escena:not(.plena) > .intro {
+    filter: opacity(clamp(0, (var(--p, 1) - 0.7) * 3.4, 1));
+  }
+  .velo {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgb(10 14 9 / 0.62), rgb(10 14 9 / 0) 150px),
+      linear-gradient(90deg, rgb(12 14 8 / 0.7), rgb(12 14 8 / 0) 60%);
+    pointer-events: none;
+  }
+  .intro {
+    position: absolute;
+    left: var(--spacing-margen);
+    bottom: 13%;
+    max-width: min(640px, 46vw);
+    text-shadow: 0 1px 22px rgb(12 14 8 / 0.6);
+  }
+  .intro h2 {
+    font-size: clamp(34px, 3.7vw, 62px);
+    line-height: 1.06;
+  }
+  .intro p {
+    max-width: 27em;
+    margin-top: 20px;
+    font-size: clamp(17px, 1.35vw, 23px);
+  }
+  .pila {
+    position: relative;
+    margin-top: 125svh; /* la escena se revela y queda un momento el título */
+    pointer-events: none;
+  }
+  .pila::after {
+    content: '';
+    display: block;
+    height: 240svh; /* pausa para leer y lugar para que se revele la siguiente */
+  }
+  .tarjeta {
+    --alto: 300px;
+    /* la última apoya al pie de la pantalla y las otras asoman arriba */
+    --primera: max(var(--menu) + 8px, 100svh - 32px - var(--alto) - 3 * var(--asoma));
+    position: sticky;
+    top: calc(var(--primera) + var(--n) * var(--asoma));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: min(620px, 44vw);
+    height: var(--alto);
+    margin-left: var(--spacing-margen);
+    padding: 15px 28px 28px;
+    border-radius: var(--radio);
+    background: var(--color-marfil);
+    color: var(--color-corteza);
+    box-shadow: 0 -8px 30px rgb(0 0 0 / 0.22);
+    transform-origin: 50% 0;
+  }
+  .tarjeta + .tarjeta {
+    margin-top: 42svh;
+  }
+  .tarjeta h3 {
+    font-size: 23px;
+    line-height: 28px;
+  }
+  .tarjeta p {
+    font: 600 clamp(25px, 2.35vw, 38px) / 1.18 var(--font-titulo);
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+  @media (max-width: 760px) {
+    .velo {
+      background:
+        linear-gradient(rgb(10 14 9 / 0.62), rgb(10 14 9 / 0) 120px),
+        linear-gradient(rgb(12 14 8 / 0) 38%, rgb(12 14 8 / 0.82) 72%);
+    }
+    .intro {
+      right: 20px;
+      bottom: 64px;
+      max-width: none;
+    }
+    .intro p {
+      margin-top: 14px;
+    }
+    .tarjeta {
+      --alto: 224px;
+      --primera: calc(100svh - 14px - var(--alto) - 3 * var(--asoma));
+      width: auto;
+      margin-inline: 12px;
+      padding: 12px 18px 18px;
+    }
+    .tarjeta h3 {
+      font-size: 20px;
+      line-height: 26px;
+    }
+    .tarjeta p {
+      font-size: 22px;
+    }
+  }
+  /* Versión quieta: una escena abajo de la otra, tarjetas en grilla */
+  html:not(.con-movimiento) :is(.revela, .escena, .pila, .tarjeta) {
+    position: relative;
+    top: auto;
+    margin-top: 0;
+  }
+  html:not(.con-movimiento) .pila::after {
+    display: none;
+  }
+  html:not(.con-movimiento) .pila {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+    gap: 14px;
+    height: auto;
+    padding: 14px var(--spacing-margen);
+  }
+  html:not(.con-movimiento) .tarjeta {
+    width: auto;
+    height: auto;
+    margin-inline: 0;
+    gap: 24px;
   }
 }

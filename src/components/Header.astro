@@ -34,12 +34,23 @@ import { menu, site } from '@/config/site';
       background-color 0.35s,
       color 0.35s;
   }
+  @media (max-width: 860px) {
+    .cabecera[data-tono='claro'],
+    .cabecera[data-tono='oscuro'] {
+      padding-block: 10px;
+    }
+  }
   @media (min-width: 861px) {
     .cabecera {
       padding-block: 28px;
     }
     .cabecera[data-tono='claro'],
     .cabecera[data-tono='oscuro'] {
+      padding-block: 14px;
+    }
+  }
+  @media (min-width: 861px) {
+    .cabecera[data-tono='foto'] {
       padding-block: 14px;
     }
   }
@@ -109,7 +120,8 @@ import { menu, site } from '@/config/site';
     const vista = new IntersectionObserver(
       (entradas) => {
         for (const { target, isIntersecting } of entradas) debajo[isIntersecting ? 'add' : 'delete'](target as HTMLElement);
-        const tono = [...debajo].at(-1)?.dataset.tono;
+        const datos = [...debajo].at(-1)?.dataset;
+        const tono = (innerWidth <= 760 && datos?.tonoCelular) || datos?.tono;
         if (tono) cabecera.dataset.tono = tono;
         else delete cabecera.dataset.tono;
       },
